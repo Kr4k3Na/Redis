@@ -1,3 +1,4 @@
+using SmartHome.Services;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +10,8 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddRedis(builder.Configuration);
+
+builder.Services.AddScoped<DeviceService>();
 
 var app = builder.Build();
 

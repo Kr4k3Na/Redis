@@ -1,0 +1,130 @@
+using System.Text.Json;
+using SmartHome.Models;
+using StackExchange.Redis;
+
+namespace SmartHome.Services;
+
+public class DeviceService
+{
+    private readonly IDatabase _db;
+    public DeviceService(IDatabase db)
+    {
+        _db = db;
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    public DeviceDto Create(CreateDeviceRequest dto)
+    {
+        var id = _db.StringIncrement(RedisKeys.DeviceIdCounter).ToString();
+
+        var type = dto.Type.ToString();
+
+        _db.HashSet(RedisKeys.Device(id), [
+            new("name", dto.Name),
+            new("type", type),
+            new("room", dto.Room),
+        ]);
+
+        var config = new DeviceConfig
+        {
+            Thresholds = dto.Thresholds ?? new Thresholds(),
+            Notifications = new NotificationSettings
+            {
+                Enabled = dto.NotificationsEnabled
+            }
+        };
+
+        _db.StringSet(
+            RedisKeys.Config(id),
+            JsonSerializer.Serialize(config)
+        );
+
+        _db.SetAdd(RedisKeys.DeviceIds, id);
+
+        return new DeviceDto
+        {
+            Id = id,
+            Name = dto.Name,
+            Type = dto.Type,
+            Room = dto.Room
+        };
+    }
+
+    public DeviceDto Read(string id)
+    {
+        HashEntry[] entries = _db.HashGetAll(RedisKeys.Device(id));
+
+        if (entries.Length == 0)
+            throw new KeyNotFoundException($"Device with ID {id} not found.");
+
+        var json = _db.StringGet(RedisKeys.Config(id));
+
+        var config = JsonSerializer.Deserialize<DeviceConfig>(
+            json.ToString(),
+            JsonOptions
+        ) ?? new DeviceConfig();
+
+        return new DeviceDetailsDto
+        {
+            Id = id,
+            Name = entries.FirstOrDefault(e => e.Name == "name").Value!,
+            Type = Enum.Parse<DeviceType>(
+                entries.FirstOrDefault(e => e.Name == "type").Value.ToString()
+            ),
+            Room = entries.FirstOrDefault(e => e.Name == "room").Value!,
+
+            Config = config
+        };
+    }
+
+    public IList<DeviceDto> ReadAll(int skip, int take)
+    {
+        var ids = _db.SetMembers(RedisKeys.DeviceIds)
+        .Select(id => id.ToString())
+        .Skip(skip)
+        .Take(take);
+
+        var devices = new List<DeviceDto>();
+
+        foreach (var id in ids)
+        {
+            var entries = _db.HashGetAll(RedisKeys.Device(id));
+
+            if (entries.Length == 0)
+                continue;
+
+            devices.Add(new DeviceDto
+            {
+                Id = id,
+                Name = entries.FirstOrDefault(e => e.Name == "name").Value.ToString(),
+                Type = Enum.Parse<DeviceType>(
+                    entries.FirstOrDefault(e => e.Name == "type").Value.ToString()
+                ),
+                Room = entries.FirstOrDefault(e => e.Name == "room").Value.ToString()
+            });
+        }
+
+        return devices;
+    }
+
+    public bool Delete(string id)
+    {
+        if (!_db.KeyExists(RedisKeys.Device(id)))
+            return false;
+
+        _db.KeyDelete([
+            RedisKeys.Device(id),
+        RedisKeys.Config(id),
+        RedisKeys.State(id),
+        RedisKeys.LastSeen(id)
+        ]);
+
+        _db.SetRemove(RedisKeys.DeviceIds, id);
+
+        return true;
+    }
+}
