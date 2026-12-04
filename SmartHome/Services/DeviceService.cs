@@ -111,6 +111,54 @@ public class DeviceService
         return devices;
     }
 
+    public async Task<DeviceDto> Update(string id, UpdateDeviceRequest dto)
+    {
+        HashEntry[] entries = _db.HashGetAll(RedisKeys.Device(id));
+
+        if (entries.Length == 0)
+            throw new KeyNotFoundException($"Device with ID {id} not found.");
+
+        var newEntries = new HashEntry[]
+        {
+            new ("name", dto.Name),
+            new ("type", dto.Type.ToString()),
+            new ("room", dto.Room),
+        };
+
+        await _db.HashSetAsync(
+            RedisKeys.Device(id),
+            newEntries
+        );
+
+        var configJson = _db.StringGet(RedisKeys.Config(id));
+
+        var config = string.IsNullOrEmpty(configJson)
+        ? new DeviceConfig()
+        : JsonSerializer.Deserialize<DeviceConfig>(
+            configJson.ToString(), JsonOptions
+        ) ?? new DeviceConfig();
+
+        if (dto.Thresholds != null)
+            config.Thresholds = dto.Thresholds;
+
+        if (dto.NotificationsEnabled.HasValue)
+            config.Notifications.Enabled = dto.NotificationsEnabled.Value;
+
+        _db.StringSet(
+            RedisKeys.Config(id),
+            JsonSerializer.Serialize(config)
+        );
+
+        return new DeviceDetailsDto
+        {
+            Id = id,
+            Name = dto.Name,
+            Type = dto.Type,
+            Room = dto.Room,
+            Config = config
+        };
+    }
+
     public bool Delete(string id)
     {
         if (!_db.KeyExists(RedisKeys.Device(id)))

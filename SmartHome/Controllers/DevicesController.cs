@@ -15,7 +15,7 @@ public class DevicesController : ControllerBase
         _service = service;
     }
 
-    [HttpPost("post")]
+    [HttpPost]
     public IActionResult Post([FromBody] CreateDeviceRequest dto)
     {
         try
@@ -28,22 +28,8 @@ public class DevicesController : ControllerBase
             return BadRequest(e.Message);
         }
     }
-    
-    [HttpGet("get/{id}")]
-    public IActionResult Get(string id)
-    {
-        try
-        {
-            var result = _service.Read(id);
-            return Ok(result);
-        }
-        catch(Exception e)
-        {
-            return BadRequest(e.Message);
-        }
-    }
 
-    [HttpGet("get")]
+    [HttpGet]
     public IActionResult GetAll([FromQuery] int skip = 0, int take = 25)
     {
         try
@@ -57,7 +43,35 @@ public class DevicesController : ControllerBase
         }
     }
 
-    [HttpDelete("delete/{id}")]
+    [HttpGet("{id}")]
+    public IActionResult Get(string id)
+    {
+        try
+        {
+            var result = _service.Read(id);
+            return Ok(result);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(string id, [FromBody] UpdateDeviceRequest dto)
+    {
+        try
+        {
+            var result = await _service.Update(id, dto);
+            return Ok(result);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+
+    [HttpDelete("{id}")]
     public IActionResult Delete(string id)
     {
         try
