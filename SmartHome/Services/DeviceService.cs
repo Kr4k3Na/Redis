@@ -59,6 +59,7 @@ public class DeviceService
             Id = id,
             Name = dto.Name,
             Type = dto.Type,
+            Status = dto.Status,
             Room = dto.Room
         };
     }
@@ -200,4 +201,19 @@ public class DeviceService
     }
 
     #endregion
+
+    public IList<string> ReadTypeAll(DeviceType type)
+    {
+        return _indexService.GetByType(type);
+    }
+
+    public IList<string> ReadStatusAll(DeviceStatus status)
+    {
+        return _indexService.GetByStatus(status);
+    }
+
+    public IList<string> ReadFilterAll(DeviceType type, DeviceStatus status)
+    {
+        return _indexService.GetByFilters(type, status);
+    }
 }

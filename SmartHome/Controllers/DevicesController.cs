@@ -84,4 +84,46 @@ public class DevicesController : ControllerBase
             return BadRequest(e.Message);
         }
     }
+
+    [HttpGet("types/{type}")]
+    public IActionResult Get(DeviceType type)
+    {
+        try
+        {
+            var result = _service.ReadTypeAll(type);
+            return Ok(result);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+
+    [HttpGet("statuses/{status}")]
+    public IActionResult Get(DeviceStatus status)
+    {
+        try
+        {
+            var result = _service.ReadStatusAll(status);
+            return Ok(result);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+
+    [HttpGet("filter/{type}/{status}")]
+    public IActionResult Get(DeviceType type, DeviceStatus status)
+    {
+        try
+        {
+            var result = _service.ReadFilterAll(type, status);
+            return Ok(result);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
 }
