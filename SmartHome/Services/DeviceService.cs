@@ -7,15 +7,22 @@ namespace SmartHome.Services;
 public class DeviceService
 {
     private readonly IDatabase _db;
-    public DeviceService(IDatabase db)
+    private readonly DeviceIndexService _indexService;
+    public DeviceService(
+        IDatabase db,
+        DeviceIndexService indexService
+        )
     {
         _db = db;
+        _indexService = indexService;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
+
+    #region CRUD
 
     public DeviceDto Create(CreateDeviceRequest dto)
     {
@@ -44,6 +51,8 @@ public class DeviceService
         );
 
         _db.SetAdd(RedisKeys.DeviceIds, id);
+
+        _indexService.AddDevice(id, dto.Type, dto.Status);
 
         return new DeviceDto
         {
@@ -118,6 +127,14 @@ public class DeviceService
         if (entries.Length == 0)
             throw new KeyNotFoundException($"Device with ID {id} not found.");
 
+        var oldType = Enum.Parse<DeviceType>(
+            entries.FirstOrDefault(e => e.Name == "type").Value.ToString()
+        );
+
+        var oldStatus = Enum.Parse<DeviceStatus>(
+            entries.FirstOrDefault(e => e.Name == "status").Value.ToString()
+        );
+
         var newEntries = new HashEntry[]
         {
             new ("name", dto.Name),
@@ -149,6 +166,10 @@ public class DeviceService
             JsonSerializer.Serialize(config)
         );
 
+        _indexService.UpdateType(id, oldType, dto.Type);
+
+        _indexService.UpdateStatus(id, oldStatus, dto.Status);
+
         return new DeviceDetailsDto
         {
             Id = id,
@@ -173,6 +194,10 @@ public class DeviceService
 
         _db.SetRemove(RedisKeys.DeviceIds, id);
 
+        _indexService.RemoveDevice(id);
+
         return true;
     }
+
+    #endregion
 }

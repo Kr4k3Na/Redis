@@ -175,6 +175,7 @@ public class CreateDeviceRequest
 
     [Required]
     public DeviceType Type { get; set; }
+    public DeviceStatus Status { get; set; } = DeviceStatus.Online;
 
     [Required, StringLength(50)]
     public string Room { get; set; } = string.Empty;
@@ -190,6 +191,7 @@ public class UpdateDeviceRequest
 
     [Required]
     public DeviceType Type { get; set; }
+    public DeviceStatus Status { get; set; }
 
     [Required, StringLength(50)]
     public string Room { get; set; } = string.Empty;
@@ -329,6 +331,8 @@ public static class RedisKeys
     public const string AlertsConsumerGroup = "alerts-group";
 
     public static string Device(string id) => $"device:{id}";
+    public static string DevicesByType(DeviceType type) => $"devices:type:{type}";
+    public static string DevicesByStatus(DeviceStatus status) => $"devices:status:{status}";
     public static string State(string id) => $"device:{id}:state";
     public static string LastSeen(string id) => $"device:{id}:last_seen";
     public static string Config(string id) => $"device:{id}:config";

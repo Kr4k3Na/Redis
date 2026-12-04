@@ -12,6 +12,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddRedis(builder.Configuration);
 
 builder.Services.AddScoped<DeviceService>();
+builder.Services.AddScoped<DeviceIndexService>();
 
 var app = builder.Build();
 
