@@ -126,4 +126,18 @@ public class DevicesController : ControllerBase
             return BadRequest(e.Message);
         }
     }
+
+    [HttpGet("config/{id}")]
+    public IActionResult GetConfig(string id)
+    {
+        try
+        {
+            var result = _service.ReadConfig(id);
+            return Ok(result);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
 }

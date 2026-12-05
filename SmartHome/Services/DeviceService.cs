@@ -216,4 +216,19 @@ public class DeviceService
     {
         return _indexService.GetByFilters(type, status);
     }
+
+    public DeviceConfig ReadConfig(string id)
+    {
+        var data = _db.StringGet(RedisKeys.Config(id));
+        
+        if(data.IsNullOrEmpty)
+            throw new KeyNotFoundException($"Config uredjaja '{id}' ne postoji u Redisu.");
+
+        var result = JsonSerializer.Deserialize<DeviceConfig>(data.ToString());
+
+        if(result == null)
+            return new DeviceConfig();
+
+        return result;
+    }
 }

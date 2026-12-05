@@ -84,9 +84,9 @@ namespace SmartHome.Services
                     SetOperation.Intersect,
                     RedisKeys.DevicesByType(type!.Value),
                     RedisKeys.DevicesByStatus(status!.Value)
-                    )
-                    .Select(x => x.ToString())
-                    .ToList();
+                )
+                .Select(x => x.ToString())
+                .ToList();
         }
     }
 }
