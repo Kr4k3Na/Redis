@@ -337,8 +337,9 @@ public static class RedisKeys
     public static string LastSeen(string id) => $"device:{id}:last_seen";
     public static string Config(string id) => $"device:{id}:config";
 
-    public static string TimeSeries(string id, MeasurementType type) =>
-        $"ts:device:{id}:{type.ToString().ToLowerInvariant()}";
+
+    public static string Measurements(string id, MeasurementType type) =>
+        $"measurements:device:{id}:{type.ToString().ToLowerInvariant()}";
 
     public static string EnergyRankingDaily(DateOnly date) =>
         $"ranking:energy:daily:{date:yyyy-MM-dd}";

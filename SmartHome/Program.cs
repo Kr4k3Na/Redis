@@ -13,6 +13,7 @@ builder.Services.AddRedis(builder.Configuration);
 
 builder.Services.AddScoped<DeviceService>();
 builder.Services.AddScoped<DeviceIndexService>();
+builder.Services.AddScoped<AnalyticsService>();
 
 var app = builder.Build();
 
