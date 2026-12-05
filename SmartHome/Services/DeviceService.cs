@@ -78,11 +78,12 @@ public class DeviceService
         if (entries.Length == 0)
             throw new KeyNotFoundException($"Device with ID {id} not found.");
 
-        var json = await _db.StringGetAsync(RedisKeys.Config(id));
+        var configJson = await _db.StringGetAsync(RedisKeys.Config(id));
 
-        var config = JsonSerializer.Deserialize<DeviceConfig>(
-            json.ToString(),
-            JsonOptions
+        var config = string.IsNullOrEmpty(configJson)
+        ? new DeviceConfig()
+        : JsonSerializer.Deserialize<DeviceConfig>(
+            configJson.ToString(), JsonOptions
         ) ?? new DeviceConfig();
 
         return new DeviceDetailsDto

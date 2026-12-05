@@ -16,11 +16,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpPost]
-    public IActionResult Post([FromBody] CreateDeviceRequest dto)
+    public async Task<IActionResult> Post([FromBody] CreateDeviceRequest dto)
     {
         try
         {
-            var result = _service.Create(dto);
+            var result = await _service.CreateAsync(dto);
             return Ok(result);
         }
         catch(Exception e)
@@ -30,11 +30,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpGet]
-    public IActionResult GetAll([FromQuery] int skip = 0, int take = 25)
+    public async Task<IActionResult> GetAll([FromQuery] int skip = 0, int take = 25)
     {
         try
         {
-            var result = _service.ReadAll(skip, take);
+            var result = await _service.ReadAllAsync(skip, take);
             return Ok(result);
         }
         catch(Exception e)
@@ -44,11 +44,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public IActionResult Get(string id)
+    public async Task<IActionResult> Get(string id)
     {
         try
         {
-            var result = _service.Read(id);
+            var result = await _service.ReadAsync(id);
             return Ok(result);
         }
         catch(Exception e)
@@ -62,7 +62,7 @@ public class DevicesController : ControllerBase
     {
         try
         {
-            var result = await _service.Update(id, dto);
+            var result = await _service.UpdateAsync(id, dto);
             return Ok(result);
         }
         catch(Exception e)
@@ -72,11 +72,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public IActionResult Delete(string id)
+    public async Task<IActionResult> Delete(string id)
     {
         try
         {
-            var result = _service.Delete(id);
+            var result = await _service.DeleteAsync(id);
             return Ok(result);
         }
         catch(Exception e)
@@ -86,11 +86,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpGet("types/{type}")]
-    public IActionResult Get(DeviceType type)
+    public async Task<IActionResult> Get(DeviceType type)
     {
         try
         {
-            var result = _service.ReadTypeAll(type);
+            var result = await _service.ReadTypeAllAsync(type);
             return Ok(result);
         }
         catch(Exception e)
@@ -100,11 +100,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpGet("statuses/{status}")]
-    public IActionResult Get(DeviceStatus status)
+    public async Task<IActionResult> Get(DeviceStatus status)
     {
         try
         {
-            var result = _service.ReadStatusAll(status);
+            var result = await _service.ReadStatusAllAsync(status);
             return Ok(result);
         }
         catch(Exception e)
@@ -114,11 +114,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpGet("filter/{type}/{status}")]
-    public IActionResult Get(DeviceType type, DeviceStatus status)
+    public async Task<IActionResult> Get(DeviceType type, DeviceStatus status)
     {
         try
         {
-            var result = _service.ReadFilterAll(type, status);
+            var result = await _service.ReadFilterAllAsync(type, status);
             return Ok(result);
         }
         catch(Exception e)
@@ -128,11 +128,11 @@ public class DevicesController : ControllerBase
     }
 
     [HttpGet("config/{id}")]
-    public IActionResult GetConfig(string id)
+    public async Task<IActionResult> GetConfigAsync(string id)
     {
         try
         {
-            var result = _service.ReadConfig(id);
+            var result = await _service.ReadConfigAsync(id);
             return Ok(result);
         }
         catch(Exception e)
