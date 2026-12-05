@@ -19,20 +19,24 @@ public class DeviceService
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
     };
 
     #region CRUD
 
-    public DeviceDto Create(CreateDeviceRequest dto)
+    public async Task<DeviceDto> CreateAsync(CreateDeviceRequest dto)
     {
-        var id = _db.StringIncrement(RedisKeys.DeviceIdCounter).ToString();
+        var idAsync = await _db.StringIncrementAsync(RedisKeys.DeviceIdCounter);
+        var id = idAsync.ToString();
 
         var type = dto.Type.ToString();
+        var status = dto.Status.ToString();
 
-        _db.HashSet(RedisKeys.Device(id), [
+        await _db.HashSetAsync(RedisKeys.Device(id), [
             new("name", dto.Name),
             new("type", type),
+            new("status", status),
             new("room", dto.Room),
         ]);
 
@@ -45,14 +49,17 @@ public class DeviceService
             }
         };
 
-        _db.StringSet(
+        await _db.StringSetAsync(
             RedisKeys.Config(id),
-            JsonSerializer.Serialize(config)
+            JsonSerializer.Serialize(
+                config,
+                JsonOptions
+            )
         );
 
-        _db.SetAdd(RedisKeys.DeviceIds, id);
+        await _db.SetAddAsync(RedisKeys.DeviceIds, id);
 
-        _indexService.AddDevice(id, dto.Type, dto.Status);
+        await _indexService.AddDeviceAsync(id, dto.Type, dto.Status);
 
         return new DeviceDto
         {
@@ -64,14 +71,14 @@ public class DeviceService
         };
     }
 
-    public DeviceDto Read(string id)
+    public async Task<DeviceDto> ReadAsync(string id)
     {
-        HashEntry[] entries = _db.HashGetAll(RedisKeys.Device(id));
+        HashEntry[] entries = await _db.HashGetAllAsync(RedisKeys.Device(id));
 
         if (entries.Length == 0)
             throw new KeyNotFoundException($"Device with ID {id} not found.");
 
-        var json = _db.StringGet(RedisKeys.Config(id));
+        var json = await _db.StringGetAsync(RedisKeys.Config(id));
 
         var config = JsonSerializer.Deserialize<DeviceConfig>(
             json.ToString(),
@@ -85,24 +92,25 @@ public class DeviceService
             Type = Enum.Parse<DeviceType>(
                 entries.FirstOrDefault(e => e.Name == "type").Value.ToString()
             ),
+            Status = Enum.Parse<DeviceStatus>(
+                entries.FirstOrDefault(e => e.Name == "status").Value.ToString()
+            ),
             Room = entries.FirstOrDefault(e => e.Name == "room").Value!,
 
             Config = config
         };
     }
 
-    public IList<DeviceDto> ReadAll(int skip, int take)
+    public async Task<IList<DeviceDto>> ReadAllAsync(int skip, int take)
     {
-        var ids = _db.SetMembers(RedisKeys.DeviceIds)
-        .Select(id => id.ToString())
-        .Skip(skip)
-        .Take(take);
+        var idsAsync = await _db.SetMembersAsync(RedisKeys.DeviceIds);
+        var ids = idsAsync.Select(id => id.ToString()).Skip(skip).Take(take);
 
         var devices = new List<DeviceDto>();
 
         foreach (var id in ids)
         {
-            var entries = _db.HashGetAll(RedisKeys.Device(id));
+            var entries = await _db.HashGetAllAsync(RedisKeys.Device(id));
 
             if (entries.Length == 0)
                 continue;
@@ -114,6 +122,9 @@ public class DeviceService
                 Type = Enum.Parse<DeviceType>(
                     entries.FirstOrDefault(e => e.Name == "type").Value.ToString()
                 ),
+                Status = Enum.Parse<DeviceStatus>(
+                    entries.FirstOrDefault(e => e.Name == "status").Value.ToString()
+                ),
                 Room = entries.FirstOrDefault(e => e.Name == "room").Value.ToString()
             });
         }
@@ -121,9 +132,9 @@ public class DeviceService
         return devices;
     }
 
-    public async Task<DeviceDto> Update(string id, UpdateDeviceRequest dto)
+    public async Task<DeviceDto> UpdateAsync(string id, UpdateDeviceRequest dto)
     {
-        HashEntry[] entries = _db.HashGetAll(RedisKeys.Device(id));
+        HashEntry[] entries = await _db.HashGetAllAsync(RedisKeys.Device(id));
 
         if (entries.Length == 0)
             throw new KeyNotFoundException($"Device with ID {id} not found.");
@@ -140,6 +151,7 @@ public class DeviceService
         {
             new ("name", dto.Name),
             new ("type", dto.Type.ToString()),
+            new ("status", dto.Status.ToString()),
             new ("room", dto.Room),
         };
 
@@ -148,7 +160,7 @@ public class DeviceService
             newEntries
         );
 
-        var configJson = _db.StringGet(RedisKeys.Config(id));
+        var configJson = await _db.StringGetAsync(RedisKeys.Config(id));
 
         var config = string.IsNullOrEmpty(configJson)
         ? new DeviceConfig()
@@ -162,71 +174,78 @@ public class DeviceService
         if (dto.NotificationsEnabled.HasValue)
             config.Notifications.Enabled = dto.NotificationsEnabled.Value;
 
-        _db.StringSet(
+        await _db.StringSetAsync(
             RedisKeys.Config(id),
-            JsonSerializer.Serialize(config)
+            JsonSerializer.Serialize(
+                config,
+                JsonOptions
+            )
         );
 
-        _indexService.UpdateType(id, oldType, dto.Type);
+        await _indexService.UpdateTypeAsync(id, oldType, dto.Type);
 
-        _indexService.UpdateStatus(id, oldStatus, dto.Status);
+        await _indexService.UpdateStatusAsync(id, oldStatus, dto.Status);
 
         return new DeviceDetailsDto
         {
             Id = id,
             Name = dto.Name,
             Type = dto.Type,
+            Status = dto.Status,
             Room = dto.Room,
             Config = config
         };
     }
 
-    public bool Delete(string id)
+    public async Task<bool> DeleteAsync(string id)
     {
-        if (!_db.KeyExists(RedisKeys.Device(id)))
+        if (!await _db.KeyExistsAsync(RedisKeys.Device(id)))
             return false;
 
-        _db.KeyDelete([
+        await _db.KeyDeleteAsync([
             RedisKeys.Device(id),
         RedisKeys.Config(id),
         RedisKeys.State(id),
         RedisKeys.LastSeen(id)
         ]);
 
-        _db.SetRemove(RedisKeys.DeviceIds, id);
+        await _db.SetRemoveAsync(RedisKeys.DeviceIds, id);
 
-        _indexService.RemoveDevice(id);
+        await _indexService.RemoveDeviceAsync(id);
 
         return true;
     }
 
     #endregion
 
-    public IList<string> ReadTypeAll(DeviceType type)
+    public async Task<IList<string>> ReadTypeAllAsync(DeviceType type)
     {
-        return _indexService.GetByType(type);
+        return await _indexService.GetByTypeAsync(type);
     }
 
-    public IList<string> ReadStatusAll(DeviceStatus status)
+    public async Task<IList<string>> ReadStatusAllAsync(DeviceStatus status)
     {
-        return _indexService.GetByStatus(status);
+        return await _indexService.GetByStatusAsync(status);
     }
 
-    public IList<string> ReadFilterAll(DeviceType type, DeviceStatus status)
+    public async Task<IList<string>> ReadFilterAllAsync(DeviceType type, DeviceStatus status)
     {
-        return _indexService.GetByFilters(type, status);
+        return await _indexService.GetByFiltersAsync(type, status);
     }
 
-    public DeviceConfig ReadConfig(string id)
+    public async Task<DeviceConfig> ReadConfigAsync(string id)
     {
-        var data = _db.StringGet(RedisKeys.Config(id));
-        
-        if(data.IsNullOrEmpty)
+        var data = await _db.StringGetAsync(RedisKeys.Config(id));
+
+        if (data.IsNullOrEmpty)
             throw new KeyNotFoundException($"Config uredjaja '{id}' ne postoji u Redisu.");
 
-        var result = JsonSerializer.Deserialize<DeviceConfig>(data.ToString());
+        var result = JsonSerializer.Deserialize<DeviceConfig>(
+            data.ToString(),
+            JsonOptions
+        );
 
-        if(result == null)
+        if (result == null)
             return new DeviceConfig();
 
         return result;
